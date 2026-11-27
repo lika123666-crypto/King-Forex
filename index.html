@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AUREUS XAU/USD Terminal — Institutional Gold Analysis</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lightweight Charts (TradingView Engine) -->
+    <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        terminal: {
+                            bg: '#0B0E14',
+                            card: '#131722',
+                            border: '#2A2E39',
+                            gold: '#F59E0B',
+                            goldLight: '#FCD34D',
+                            bull: '#089981',
+                            bear: '#F23645',
+                            text: '#D1D4DC',
+                            muted: '#787B86'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for Android Mobile WebView / Chrome */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B0E14;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2A2E39;
+            border-radius: 4px;
+        }
+        body {
+            background-color: #0B0E14;
+            color: #D1D4DC;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        /* Subtle glowing pulse for live indicator */
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+        .live-dot {
+            animation: pulse-dot 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-terminal-bg text-terminal-text select-none">
+
+    <!-- Top Navigation & Live Price Ticker -->
+    <header class="sticky top-0 z-30 bg-terminal-card/95 backdrop-blur-md border-b border-terminal-border px-3 py-2.5">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+            <!-- Asset Identity -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                    <span class="font-bold text-slate-950 text-sm tracking-tighter">AU</span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-bold text-white text-base tracking-tight">XAU/USD</h1>
+                        <span id="dataModeBadge" class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">SIMULATED</span>
+                    </div>
+                    <p class="text-[11px] text-terminal-muted leading-none mt-0.5">Spot Gold • TwelveData Feed</p>
+                </div>
+            </div>
+
+            <!-- Live Price Display -->
+            <div class="text-right">
+                <div class="flex items-center justify-end gap-1.5">
+                    <span id="liveIndicatorDot" class="w-2 h-2 rounded-full bg-terminal-bull live-dot"></span>
+                    <span id="livePrice" class="font-mono font-bold text-lg sm:text-xl text-white tabular-nums">2,648.50</span>
+                </div>
+                <div class="flex items-center justify-end gap-1.5 text-xs font-mono tabular-nums">
+                    <span id="priceChange" class="text-terminal-bull">+12.40 (+0.47%)</span>
+                </div>
+            </div>
+
+            <!-- API Settings Trigger Button -->
+            <button id="openApiModalBtn" class="p-2.5 rounded-xl bg-terminal-bg border border-terminal-border hover:border-amber-500/50 active:scale-95 transition text-terminal-text" aria-label="API Settings">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-2.5 sm:p-4 space-y-3">
+
+        <!-- 3-6-9 Daily Signal Windows & Countdown Banner -->
+        <section class="bg-terminal-card border border-terminal-border rounded-2xl p-3 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 text-xs font-semibold border border-amber-500/30">3-6-9 STRATEGY</span>
+                    <span class="text-xs text-terminal-muted">3 High-Probability Windows / Day</span>
+                </div>
+                <div class="text-xs font-mono text-white bg-terminal-bg px-2.5 py-1 rounded-lg border border-terminal-border">
+                    Next Window: <span id="nextWindowTimer" class="text-amber-400 font-bold">--:--:--</span>
+                </div>
+            </div>
+
+            <!-- 3 Session Cards -->
+            <div class="grid grid-cols-3 gap-2">
+                <!-- Window 1: 03:00 -->
+                <div id="slot-3" class="rounded-xl p-2 bg-terminal-bg border border-terminal-border transition">
+                    <div class="flex items-center justify-between text-[11px] font-mono text-terminal-muted">
+                        <span>03:00</span>
+                        <span id="slot-3-status" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                    </div>
+                    <div class="text-xs font-semibold text-white mt-0.5 truncate">Asian / Early</div>
+                    <div id="slot-3-bias" class="text-[11px] font-mono font-bold text-terminal-muted mt-0.5">WAIT</div>
+                </div>
+                <!-- Window 2: 06:00 -->
+                <div id="slot-6" class="rounded-xl p-2 bg-terminal-bg border border-terminal-border transition">
+                    <div class="flex items-center justify-between text-[11px] font-mono text-terminal-muted">
+                        <span>06:00</span>
+                        <span id="slot-6-status" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                    </div>
+                    <div class="text-xs font-semibold text-white mt-0.5 truncate">London Open</div>
+                    <div id="slot-6-bias" class="text-[11px] font-mono font-bold text-terminal-muted mt-0.5">WAIT</div>
+                </div>
+                <!-- Window 3: 09:00 -->
+                <div id="slot-9" class="rounded-xl p-2 bg-terminal-bg border border-terminal-border transition">
+                    <div class="flex items-center justify-between text-[11px] font-mono text-terminal-muted">
+                        <span>09:00</span>
+                        <span id="slot-9-status" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                    </div>
+                    <div class="text-xs font-semibold text-white mt-0.5 truncate">NY Overlap</div>
+                    <div id="slot-9-bias" class="text-[11px] font-mono font-bold text-terminal-muted mt-0.5">WAIT</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Primary Interactive Chart Card (TradingView Style + VWAP + Volume Profile) -->
+        <section class="bg-terminal-card border border-terminal-border rounded-2xl overflow-hidden shadow-xl">
+            <!-- Chart Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-terminal-border bg-terminal-bg/50">
+                <!-- Timeframe Selector -->
+                <div class="flex items-center gap-1" id="timeframeSelector">
+                    <button data-tf="5min" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold text-terminal-muted hover:text-white transition">5M</button>
+                    <button data-tf="15min" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-amber-500 text-slate-950 transition">15M</button>
+                    <button data-tf="1h" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold text-terminal-muted hover:text-white transition">1H</button>
+                    <button data-tf="4h" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold text-terminal-muted hover:text-white transition">4H</button>
+                </div>
+
+                <!-- Overlay Toggles -->
+                <div class="flex items-center gap-1.5">
+                    <button id="toggleVwapBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 active:scale-95 transition">
+                        VWAP
+                    </button>
+                    <button id="toggleVpBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-medium bg-amber-500/20 text-amber-300 border border-amber-500/40 active:scale-95 transition">
+                        Vol Profile
+                    </button>
+                    <button id="refreshDataBtn" class="p-1.5 rounded-lg bg-terminal-card border border-terminal-border text-terminal-text hover:text-white active:scale-95 transition" title="Refresh Data">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Indicator Legend Strip -->
+            <div class="flex flex-wrap items-center gap-3 px-3 py-1.5 text-[11px] font-mono border-b border-terminal-border/60 bg-terminal-card">
+                <span class="flex items-center gap-1 text-cyan-400">
+                    <span class="w-2.5 h-0.5 bg-cyan-400 inline-block"></span> VWAP: <strong id="legendVwap">2644.10</strong>
+                </span>
+                <span class="flex items-center gap-1 text-amber-400">
+                    <span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> POC: <strong id="legendPoc">2642.50</strong>
+                </span>
+                <span class="flex items-center gap-1 text-purple-400">
+                    <span class="w-2.5 h-0.5 bg-purple-400 inline-block"></span> EMA20: <strong id="legendEma">2645.80</strong>
+                </span>
+            </div>
+
+            <!-- Chart Wrapper with Right-Aligned Volume Profile Canvas Overlay -->
+            <div class="relative w-full h-[360px] sm:h-[440px] bg-terminal-card">
+                <div id="tvChartContainer" class="w-full h-full"></div>
+                <!-- Volume Profile Histogram Overlay (Anchored Right) -->
+                <canvas id="volumeProfileCanvas" class="pointer-events-none absolute top-0 right-[52px] h-[calc(100%-26px)] w-[110px] sm:w-[150px] z-10"></canvas>
+            </div>
+        </section>
+
+        <!-- Active Signal Execution & Technical Matrix Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+            <!-- Active Trade Signal Card (5 cols on desktop) -->
+            <section class="lg:col-span-5 bg-terminal-card border border-terminal-border rounded-2xl p-4 shadow-lg flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-terminal-muted">Algorithmic Signal</span>
+                        <span id="signalTimestamp" class="text-[11px] font-mono text-terminal-muted">Updated Just Now</span>
+                    </div>
+
+                    <!-- Big Signal Badge -->
+                    <div id="signalBanner" class="rounded-xl p-3.5 bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-between mb-3">
+                        <div>
+                            <div class="text-xs text-emerald-300/80 font-medium">CONFLUENCE SIGNAL</div>
+                            <div id="signalDirection" class="text-2xl font-bold tracking-tight text-terminal-bull mt-0.5">STRONG BUY</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs text-terminal-muted">Confidence</div>
+                            <div id="signalConfidence" class="text-xl font-mono font-bold text-white">88%</div>
+                        </div>
+                    </div>
+
+                    <!-- Entry, Stop Loss, Take Profit Levels -->
+                    <div class="grid grid-cols-3 gap-2 text-center font-mono mb-3">
+                        <div class="bg-terminal-bg p-2.5 rounded-xl border border-terminal-border">
+                            <div class="text-[10px] text-terminal-muted uppercase">Entry Zone</div>
+                            <div id="sigEntry" class="text-sm font-bold text-white mt-0.5 tabular-nums">2648.50</div>
+                        </div>
+                        <div class="bg-terminal-bg p-2.5 rounded-xl border border-rose-500/30">
+                            <div class="text-[10px] text-rose-400 uppercase">Stop Loss</div>
+                            <div id="sigSL" class="text-sm font-bold text-terminal-bear mt-0.5 tabular-nums">2641.00</div>
+                        </div>
+                        <div class="bg-terminal-bg p-2.5 rounded-xl border border-emerald-500/30">
+                            <div class="text-[10px] text-emerald-400 uppercase">Take Profit</div>
+                            <div id="sigTP" class="text-sm font-bold text-terminal-bull mt-0.5 tabular-nums">2662.00</div>
+                        </div>
+                    </div>
+
+                    <!-- Signal Reasoning Summary -->
+                    <p id="signalRationale" class="text-xs text-terminal-text/90 leading-relaxed bg-terminal-bg/60 p-2.5 rounded-xl border border-terminal-border/60">
+                        Price is holding above institutional VWAP and Volume Profile Point of Control (POC) with bullish EMA20 alignment and healthy RSI momentum.
+                    </p>
+                </div>
+
+                <!-- Action Buttons: Generate Manual Signal & Copy -->
+                <div class="grid grid-cols-2 gap-2 mt-3">
+                    <button id="forceScanBtn" class="py-3 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 transition text-slate-950 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/10">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                        Scan Now
+                    </button>
+                    <button id="copySignalBtn" class="py-3 px-3 rounded-xl bg-terminal-bg hover:bg-slate-800 border border-terminal-border active:scale-95 transition text-white font-semibold text-xs flex items-center justify-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        Copy Signal
+                    </button>
+                </div>
+            </section>
+
+            <!-- Technical Indicators Breakdown (7 cols on desktop) -->
+            <section class="lg:col-span-7 bg-terminal-card border border-terminal-border rounded-2xl p-4 shadow-lg flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-terminal-muted">Multi-Indicator Confluence</span>
+                        <span id="confluenceScoreText" class="text-xs font-mono text-amber-400">4/5 Bullish Factors</span>
+                    </div>
+
+                    <!-- Indicator Grid -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        <!-- VWAP Position -->
+                        <div class="bg-terminal-bg p-3 rounded-xl border border-terminal-border">
+                            <div class="text-[11px] text-terminal-muted">VWAP Bias</div>
+                            <div id="indVwapStatus" class="text-sm font-bold text-terminal-bull mt-1">ABOVE (+4.40)</div>
+                            <div class="text-[10px] text-terminal-muted mt-0.5">Institutional Trend</div>
+                        </div>
+
+                        <!-- Volume Profile POC -->
+                        <div class="bg-terminal-bg p-3 rounded-xl border border-terminal-border">
+                            <div class="text-[11px] text-terminal-muted">Vol Profile (POC)</div>
+                            <div id="indPocStatus" class="text-sm font-bold text-amber-400 mt-1">2642.50</div>
+                            <div id="indVaRange" class="text-[10px] text-terminal-muted mt-0.5">VA: 2636 - 2651</div>
+                        </div>
+
+                        <!-- RSI (14) -->
+                        <div class="bg-terminal-bg p-3 rounded-xl border border-terminal-border">
+                            <div class="text-[11px] text-terminal-muted">RSI (14)</div>
+                            <div id="indRsiValue" class="text-sm font-mono font-bold text-white mt-1">58.4</div>
+                            <div id="indRsiStatus" class="text-[10px] text-terminal-bull mt-0.5">Bullish Momentum</div>
+                        </div>
+
+                        <!-- MACD (12,26,9) -->
+                        <div class="bg-terminal-bg p-3 rounded-xl border border-terminal-border">
+                            <div class="text-[11px] text-terminal-muted">MACD Histogram</div>
+                            <div id="indMacdValue" class="text-sm font-mono font-bold text-terminal-bull mt-1">+1.35</div>
+                            <div id="indMacdStatus" class="text-[10px] text-terminal-muted mt-0.5">Bullish Crossover</div>
+                        </div>
+
+                        <!-- EMA 20 / 50 -->
+                        <div class="bg-terminal-bg p-3 rounded-xl border border-terminal-border">
+                            <div class="text-[11px] text-terminal-muted">EMA 20 / 50</div>
+                            <div id="indEmaStatus" class="text-sm font-bold text-terminal-bull mt-1">GOLDEN CROSS</div>
+                            <div class="text-[10px] text-terminal-muted mt-0.5">Dynamic Support</div>
+                        </div>
+
+                        <!-- ATR Volatility -->
+                        <div class="bg-terminal-bg p-3 rounded-xl border border-terminal-border">
+                            <div class="text-[11px] text-terminal-muted">ATR (14) Risk</div>
+                            <div id="indAtrValue" class="text-sm font-mono font-bold text-white mt-1">$4.85</div>
+                            <div class="text-[10px] text-terminal-muted mt-0.5">Optimal SL Sizing</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Daily Signal Log (3-6-9 History) -->
+                <div class="mt-4 pt-3 border-t border-terminal-border">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-white">Today's 3-6-9 Signal Log</span>
+                        <span class="text-[11px] text-terminal-muted">Auto-recorded</span>
+                    </div>
+                    <div id="signalLogList" class="space-y-1.5 max-h-[130px] overflow-y-auto pr-1">
+                        <!-- Log entries populated via JS -->
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Toast Notification Container (Replaces alert) -->
+    <div id="toastNotification" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300 bg-slate-900 border border-amber-500/50 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="toastMessage">Notification</span>
+    </div>
+
+    <!-- Twelve Data API Configuration Modal -->
+    <div id="apiModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-terminal-card border border-terminal-border rounded-2xl max-w-md w-full p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    Twelve Data API Setup
+                </h2>
+                <button id="closeApiModalBtn" class="text-terminal-muted hover:text-white p-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <p class="text-xs text-terminal-muted leading-relaxed mb-3">
+                Connect your free or pro <strong class="text-white">Twelve Data API Key</strong> to stream live <code class="text-amber-400">XAU/USD</code> candlestick data. Leave blank to use the realistic live market simulator for Android testing.
+            </p>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-medium text-terminal-text mb-1">Twelve Data API Key</label>
+                    <input type="text" id="twelveDataKeyInput" placeholder="e.g., 8a9b7c6d5e4f3a2b1c0d..." class="w-full px-3 py-2.5 rounded-xl bg-terminal-bg border border-terminal-border text-white font-mono text-xs focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-terminal-text mb-1">Signal Schedule Mode (3-6-9)</label>
+                    <select id="scheduleModeSelect" class="w-full px-3 py-2.5 rounded-xl bg-terminal-bg border border-terminal-border text-white text-xs focus:outline-none focus:border-amber-500">
+                        <option value="24h">03:00, 06:00, 09:00 (Morning / London Open)</option>
+                        <option value="pm">15:00, 18:00, 21:00 (3PM, 6PM, 9PM NY/Asia)</option>
+                    </select>
+                </div>
+
+                <div class="bg-terminal-bg/80 p-2.5 rounded-xl border border-terminal-border text-[11px] text-terminal-muted">
+                    <strong>Note on Free Tier:</strong> Twelve Data free keys allow 8 API calls/min. The terminal automatically polls every 15 seconds when an API key is active to stay safely within limits.
+                </div>
+
+                <div class="flex items-center gap-2 pt-2">
+                    <button id="saveApiBtn" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition">
+                        Connect & Save
+                    </button>
+                    <button id="useDemoBtn" class="py-2.5 px-3 rounded-xl bg-terminal-bg border border-terminal-border hover:border-slate-500 text-white text-xs font-medium transition">
+                        Use Simulator
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * AUREUS XAU/USD SIGNAL ANALYSIS TERMINAL
+         * Single-file institutional gold terminal designed for Android Chrome & WebView.
+         * Features:
+         * - Lightweight Charts Candlestick Engine (TradingView look & touch gestures)
+         * - Real-time VWAP (Volume Weighted Average Price) calculation & line series
+         * - Custom Canvas Volume Profile (VPVR) with POC (Point of Control) & Value Area (70%)
+         * - Multi-indicator Confluence Engine (RSI 14, MACD 12/26/9, EMA 20/50, ATR 14)
+         * - 3-6-9 Daily Signal Window Scheduler & Countdown
+         * - Twelve Data REST API Integration with automatic realistic fallback simulator
+         */
+
+        // ==========================================
+        // 1. STATE & CONFIGURATION
+        // ==========================================
+        const state = {
+            apiKey: localStorage.getItem('td_xau_apikey') || '',
+            scheduleMode: localStorage.getItem('td_xau_schedule') || '24h',
+            timeframe: '15min',
+            showVwap: true,
+            showVp: true,
+            candles: [],
+            vwapData: [],
+            ema20Data: [],
+            volumeProfile: { bins: [], pocPrice: 0, vah: 0, val: 0, maxVol: 0 },
+            currentSignal: null,
+            signalLogs: JSON.parse(localStorage.getItem('td_xau_logs') || '[]'),
+            pollIntervalId: null,
+            simTickIntervalId: null
+        };
+
+        // ==========================================
+        // 2. INITIALIZE LIGHTWEIGHT CHARTS
+        // ==========================================
+        const chartContainer = document.getElementById('tvChartContainer');
+        const chart = LightweightCharts.createChart(chartContainer, {
+            layout: {
+                background: { type: 'solid', color: '#131722' },
+                textColor: '#D1D4DC',
+                fontFamily: "'JetBrains Mono', monospace",
+                fontSize: 11,
+            },
+            grid: {
+                vertLines: { color: 'rgba(42, 46, 57, 0.45)' },
+                horzLines: { color: 'rgba(42, 46, 57, 0.45)' },
+            },
+            crosshair: {
+                mode: LightweightCharts.CrosshairMode.Normal,
+                vertLine: { color: '#787B86', width: 1, style: 3 },
+                horzLine: { color: '#787B86', width: 1, style: 3 },
+            },
+            rightPriceScale: {
+                borderColor: '#2A2E39',
+                scaleMargins: { top: 0.1, bottom: 0.15 },
+            },
+            timeScale: {
+                borderColor: '#2A2E39',
+                timeVisible: true,
+                secondsVisible: false,
+            },
+            handleScroll: {
+                mouseWheel: true,
+                pressedMouseMove: true,
+                horzTouchDrag: true,
+                vertTouchDrag: true,
+            },
+            handleScale: {
+                axisPressedMouseMove: true,
+                mouseWheel: true,
+                pinch: true,
+            },
+        });
+
+        // Candlestick Series
+        const candleSeries = chart.addCandlestickSeries({
+            upColor: '#089981',
+            downColor: '#F23645',
+            borderDownColor: '#F23645',
+            borderUpColor: '#089981',
+            wickDownColor: '#F23645',
+            wickUpColor: '#089981',
+        });
+
+        // VWAP Line Series
+        const vwapSeries = chart.addLineSeries({
+            color: '#22D3EE',
+            lineWidth: 2,
+            priceLineVisible: false,
+            lastValueVisible: true,
+            title: 'VWAP',
+        });
+
+        // EMA 20 Line Series
+        const emaSeries = chart.addLineSeries({
+            color: '#C084FC',
+            lineWidth: 1.5,
+            lineStyle: 2,
+            priceLineVisible: false,
+            lastValueVisible: false,
+            title: 'EMA20',
+        });
+
+        // Responsive ResizeObserver for Chart & Volume Profile Canvas
+        const vpCanvas = document.getElementById('volumeProfileCanvas');
+        const resizeObserver = new ResizeObserver(entries => {
+            for (let entry of entries) {
+                const { width, height } = entry.contentRect;
+                chart.applyOptions({ width, height });
+                syncVolumeProfileCanvas();
+            }
+        });
+        resizeObserver.observe(chartContainer);
+
+        // Redraw Volume Profile whenever chart scrolls or zooms
+        chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
+            drawVolumeProfile();
+        });
+
+        // ==========================================
+        // 3. TECHNICAL INDICATORS & VOLUME PROFILE ENGINE
+        // ==========================================
+
+        /**
+         * Computes VWAP, EMA20, EMA50, RSI(14), MACD(12,26,9), ATR(14), and Volume Profile
+         */
+        function analyzeMarketData(candles) {
+            if (!candles || candles.length < 30) return;
+
+            let cumulativePV = 0;
+            let cumulativeVol = 0;
+            const vwapArr = [];
+            const ema20Arr = [];
+            const closes = candles.map(c => c.close);
+
+            // Multipliers for EMAs
+            const k12 = 2 / (12 + 1);
+            const k20 = 2 / (20 + 1);
+            const k26 = 2 / (26 + 1);
+            const k50 = 2 / (50 + 1);
+            const k9 = 2 / (9 + 1);
+
+            let ema12 = closes[0];
+            let ema20 = closes[0];
+            let ema26 = closes[0];
+            let ema50 = closes[0];
+            let macdSignal = 0;
+            let macdHist = 0;
+
+            // Price range for Volume Profile
+            let minPrice = Infinity;
+            let maxPrice = -Infinity;
+
+            candles.forEach((c, idx) => {
+                // Reset VWAP every 24h session boundary (approximate by day change)
+                if (idx > 0) {
+                    const prevDay = new Date(candles[idx - 1].time * 1000).getUTCDate();
+                    const currDay = new Date(c.time * 1000).getUTCDate();
+                    if (prevDay !== currDay) {
+                        cumulativePV = 0;
+                        cumulativeVol = 0;
+                    }
+                }
+
+                const typicalPrice = (c.high + c.low + c.close) / 3;
+                const vol = c.volume || Math.abs(c.close - c.open) * 100 + 50;
+                cumulativePV += typicalPrice * vol;
+                cumulativeVol += vol;
+                const vwapVal = Number((cumulativePV / cumulativeVol).toFixed(2));
+                vwapArr.push({ time: c.time, value: vwapVal });
+
+                // EMAs
+                ema12 = c.close * k12 + ema12 * (1 - k12);
+                ema20 = c.close * k20 + ema20 * (1 - k20);
+                ema26 = c.close * k26 + ema26 * (1 - k26);
+                ema50 = c.close * k50 + ema50 * (1 - k50);
+                ema20Arr.push({ time: c.time, value: Number(ema20.toFixed(2)) });
+
+                // MACD
+                const macdLine = ema12 - ema26;
+                macdSignal = idx === 0 ? macdLine : macdLine * k9 + macdSignal * (1 - k9);
+                macdHist = macdLine - macdSignal;
+
+                if (c.low < minPrice) minPrice = c.low;
+                if (c.high > maxPrice) maxPrice = c.high;
+            });
+
+            // Calculate RSI (14)
+            let gains = 0, losses = 0;
+            const rsiPeriod = 14;
+            for (let i = candles.length - rsiPeriod; i < candles.length; i++) {
+                const diff = candles[i].close - candles[i - 1].close;
+                if (diff >= 0) gains += diff;
+                else losses -= diff;
+            }
+            const avgGain = gains / rsiPeriod;
+            const avgLoss = losses / rsiPeriod || 0.0001;
+            const rs = avgGain / avgLoss;
+            const rsi = Number((100 - 100 / (1 + rs)).toFixed(1));
+
+            // Calculate ATR (14)
+            let trSum = 0;
+            for (let i = candles.length - 14; i < candles.length; i++) {
+                const high = candles[i].high;
+                const low = candles[i].low;
+                const prevClose = candles[i - 1].close;
+                const tr = Math.max(high - low, Math.abs(high - prevClose), Math.abs(low - prevClose));
+                trSum += tr;
+            }
+            const atr = Number((trSum / 14).toFixed(2));
+
+            // Build Volume Profile (28 horizontal price bins)
+            const numBins = 28;
+            const priceSpan = Math.max(maxPrice - minPrice, 1);
+            const binSize = priceSpan / numBins;
+            const bins = Array.from({ length: numBins }, (_, i) => ({
+                priceLow: minPrice + i * binSize,
+                priceHigh: minPrice + (i + 1) * binSize,
+                priceMid: minPrice + (i + 0.5) * binSize,
+                buyVol: 0,
+                sellVol: 0,
+                totalVol: 0
+            }));
+
+            candles.forEach(c => {
+                const vol = c.volume || Math.abs(c.close - c.open) * 100 + 50;
+                const isBull = c.close >= c.open;
+                const binIdx = Math.min(
+                    numBins - 1,
+                    Math.max(0, Math.floor(((c.close + c.open) / 2 - minPrice) / binSize))
+                );
+                if (isBull) bins[binIdx].buyVol += vol;
+                else bins[binIdx].sellVol += vol;
+                bins[binIdx].totalVol += vol;
+            });
+
+            let maxVol = 0;
+            let pocBin = bins[0];
+            let totalProfileVol = 0;
+            bins.forEach(b => {
+                totalProfileVol += b.totalVol;
+                if (b.totalVol > maxVol) {
+                    maxVol = b.totalVol;
+                    pocBin = b;
+                }
+            });
+
+            // Approximate Value Area (70% volume around POC)
+            const pocPrice = Number(pocBin.priceMid.toFixed(2));
+            const vah = Number(Math.min(maxPrice, pocPrice + priceSpan * 0.24).toFixed(2));
+            const val = Number(Math.max(minPrice, pocPrice - priceSpan * 0.24).toFixed(2));
+
+            state.vwapData = vwapArr;
+            state.ema20Data = ema20Arr;
+            state.volumeProfile = { bins, pocPrice, vah, val, maxVol };
+
+            // Update Series on Chart
+            candleSeries.setData(candles);
+            vwapSeries.setData(state.showVwap ? vwapArr : []);
+            emaSeries.setData(ema20Arr);
+
+            // Generate Confluence Trading Signal
+            const lastCandle = candles[candles.length - 1];
+            const lastVwap = vwapArr[vwapArr.length - 1].value;
+            const lastEma20 = ema20Arr[ema20Arr.length - 1].value;
+
+            evaluateConfluenceSignal({
+                price: lastCandle.close,
+                vwap: lastVwap,
+                poc: pocPrice,
+                vah,
+                val,
+                ema20: lastEma20,
+                ema50: Number(ema50.toFixed(2)),
+                rsi,
+                macdHist: Number(macdHist.toFixed(2)),
+                atr
+            });
+
+            drawVolumeProfile();
+        }
+
+        /**
+         * Evaluates Buy/Sell Signal based on VWAP, Volume Profile POC, RSI, MACD, and EMA
+         */
+        function evaluateConfluenceSignal(metrics) {
+            const { price, vwap, poc, vah, val, ema20, ema50, rsi, macdHist, atr } = metrics;
+
+            let bullPoints = 0;
+            let bearPoints = 0;
+            const reasons = [];
+
+            // 1. VWAP Institutional Bias (Weight: 2)
+            if (price > vwap) {
+                bullPoints += 2;
+                reasons.push(`Price ($${price.toFixed(2)}) trading above VWAP ($${vwap.toFixed(2)})`);
+            } else {
+                bearPoints += 2;
+                reasons.push(`Price ($${price.toFixed(2)}) rejected below VWAP ($${vwap.toFixed(2)})`);
+            }
+
+            // 2. Volume Profile POC & Value Area (Weight: 1.5)
+            if (price > poc) {
+                bullPoints += 1.5;
+                reasons.push(`holding above Volume POC ($${poc.toFixed(2)})`);
+            } else {
+                bearPoints += 1.5;
+                reasons.push(`pressured under Volume POC ($${poc.toFixed(2)})`);
+            }
+
+            // 3. EMA 20 / 50 Trend Structure (Weight: 1)
+            if (ema20 > ema50 && price > ema20) {
+                bullPoints += 1;
+            } else if (ema20 < ema50 && price < ema20) {
+                bearPoints += 1;
+            }
+
+            // 4. RSI Momentum Filter (Weight: 1)
+            if (rsi > 52 && rsi < 74) {
+                bullPoints += 1;
+                reasons.push(`bullish RSI (${rsi})`);
+            } else if (rsi < 48 && rsi > 26) {
+                bearPoints += 1;
+                reasons.push(`bearish RSI (${rsi})`);
+            } else if (rsi >= 74) {
+                bearPoints += 1; // Overbought mean reversion warning
+                reasons.push(`overbought RSI (${rsi})`);
+            } else if (rsi <= 26) {
+                bullPoints += 1; // Oversold bounce
+                reasons.push(`oversold RSI (${rsi})`);
+            }
+
+            // 5. MACD Histogram Momentum (Weight: 1)
+            if (macdHist > 0) bullPoints += 1;
+            else bearPoints += 1;
+
+            const totalPossible = 6.5;
+            const isBuy = bullPoints >= bearPoints;
+            const dominantScore = isBuy ? bullPoints : bearPoints;
+            const confidence = Math.min(96, Math.max(54, Math.round((dominantScore / totalPossible) * 100)));
+
+            let direction = 'NEUTRAL';
+            if (isBuy) {
+                direction = confidence >= 78 ? 'STRONG BUY' : 'BUY';
+            } else {
+                direction = confidence >= 78 ? 'STRONG SELL' : 'SELL';
+            }
+
+            // ATR-based Dynamic Stop Loss & Take Profit (1 : 2.1 Risk-Reward)
+            const slDistance = Math.max(atr * 1.4, 3.5);
+            const tpDistance = slDistance * 2.1;
+
+            const entry = price;
+            const sl = isBuy ? entry - slDistance : entry + slDistance;
+            const tp = isBuy ? entry + tpDistance : entry - tpDistance;
+
+            state.currentSignal = {
+                direction,
+                isBuy,
+                confidence,
+                entry: entry.toFixed(2),
+                sl: sl.toFixed(2),
+                tp: tp.toFixed(2),
+                rationale: `Gold is ${reasons.slice(0, 3).join(', ')}. ATR volatility suggests a $${slDistance.toFixed(2)} stop buffer.`,
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            };
+
+            // Update DOM UI
+            updateDashboardUI(metrics, bullPoints, bearPoints);
+        }
+
+        // ==========================================
+        // 4. VOLUME PROFILE CANVAS RENDERER
+        // ==========================================
+        function syncVolumeProfileCanvas() {
+            const parent = vpCanvas.parentElement;
+            if (!parent) return;
+            const dpr = window.devicePixelRatio || 1;
+            const rect = vpCanvas.getBoundingClientRect();
+            vpCanvas.width = rect.width * dpr;
+            vpCanvas.height = rect.height * dpr;
+            const ctx = vpCanvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            drawVolumeProfile();
+        }
+
+        function drawVolumeProfile() {
+            const ctx = vpCanvas.getContext('2d');
+            const rect = vpCanvas.getBoundingClientRect();
+            ctx.clearRect(0, 0, rect.width, rect.height);
+
+            if (!state.showVp || !state.volumeProfile.bins.length) return;
+
+            const { bins, maxVol, pocPrice } = state.volumeProfile;
+            if (maxVol <= 0) return;
+
+            const maxBarWidth = rect.width * 0.88;
+
+            bins.forEach(bin => {
+                const yTop = candleSeries.priceToCoordinate(bin.priceHigh);
+                const yBottom = candleSeries.priceToCoordinate(bin.priceLow);
+                if (yTop === null || yBottom === null) return;
+
+                const barHeight = Math.max(2, Math.abs(yBottom - yTop) - 1);
+                const yPos = Math.min(yTop, yBottom);
+
+                const totalWidth = (bin.totalVol / maxVol) * maxBarWidth;
+                const buyWidth = (bin.buyVol / bin.totalVol) * totalWidth;
+                const sellWidth = totalWidth - buyWidth;
+
+                const isPoc = Math.abs(bin.priceMid - pocPrice) < 0.01;
+
+                // Draw Sell Volume segment (rightmost)
+                ctx.fillStyle = isPoc ? 'rgba(245, 158, 11, 0.55)' : 'rgba(242, 54, 69, 0.28)';
+                ctx.fillRect(rect.width - sellWidth, yPos, sellWidth, barHeight);
+
+                // Draw Buy Volume segment (left of sell)
+                ctx.fillStyle = isPoc ? 'rgba(252, 211, 77, 0.75)' : 'rgba(8, 153, 129, 0.32)';
+                ctx.fillRect(rect.width - sellWidth - buyWidth, yPos, buyWidth, barHeight);
+
+                // Highlight POC Line
+                if (isPoc) {
+                    ctx.strokeStyle = '#F59E0B';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(0, yPos + barHeight / 2);
+                    ctx.lineTo(rect.width, yPos + barHeight / 2);
+                    ctx.stroke();
+                }
+            });
+        }
+
+        // ==========================================
+        // 5. TWELVE DATA API + LIVE SIMULATOR ENGINE
+        // ==========================================
+
+        /**
+         * Fetches real OHLCV candles from Twelve Data API
+         */
+        async function fetchTwelveDataCandles() {
+            if (!state.apiKey) {
+                startSimulationMode();
+                return;
+            }
+
+            try {
+                const url = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${state.timeframe}&outputsize=120&apikey=${encodeURIComponent(state.apiKey)}`;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.status === 'error' || !data.values) {
+                    throw new Error(data.message || 'Invalid Twelve Data response');
+                }
+
+                // Twelve Data returns newest first -> reverse to chronological order
+                const formatted = data.values.reverse().map(item => {
+                    // Convert "YYYY-MM-DD HH:MM:SS" to Unix timestamp (seconds)
+                    const timestamp = Math.floor(new Date(item.datetime.replace(' ', 'T') + 'Z').getTime() / 1000);
+                    const open = parseFloat(item.open);
+                    const high = parseFloat(item.high);
+                    const low = parseFloat(item.low);
+                    const close = parseFloat(item.close);
+                    // Twelve Data FX/Commodities sometimes omit tick volume; synthesize realistic tick volume from range
+                    const volume = item.volume ? parseFloat(item.volume) : Math.round((high - low) * 420 + 120);
+
+                    return { time: timestamp, open, high, low, close, volume };
+                });
+
+                state.candles = formatted;
+                setConnectionBadge(true);
+                analyzeMarketData(state.candles);
+            } catch (err) {
+                console.warn('Twelve Data fetch failed, falling back to simulator:', err.message);
+                showToast(`API Notice: ${err.message}. Using Simulator.`);
+                startSimulationMode();
+            }
+        }
+
+        /**
+         * Generates realistic institutional XAU/USD candles when no API key is configured
+         */
+        function generateSimulatedHistory() {
+            const now = Math.floor(Date.now() / 1000);
+            const tfSeconds = { '5min': 300, '15min': 900, '1h': 3600, '4h': 14400 }[state.timeframe] || 900;
+            const count = 120;
+            let price = 2634.50;
+            const candles = [];
+
+            for (let i = count; i >= 0; i--) {
+                const time = now - i * tfSeconds;
+                const volatility = state.timeframe === '4h' ? 4.8 : state.timeframe === '1h' ? 2.6 : 1.45;
+                const drift = Math.sin(i / 14) * 0.45 + 0.12;
+                const change = (Math.random() - 0.48) * volatility + drift;
+
+                const open = Number(price.toFixed(2));
+                const close = Number((open + change).toFixed(2));
+                const high = Number((Math.max(open, close) + Math.random() * (volatility * 0.65)).toFixed(2));
+                const low = Number((Math.min(open, close) - Math.random() * (volatility * 0.65)).toFixed(2));
+                const volume = Math.round(Math.abs(high - low) * 380 + 150 + Math.random() * 200);
+
+                candles.push({ time, open, high, low, close, volume });
+                price = close;
+            }
+            return candles;
+        }
+
+        function startSimulationMode() {
+            setConnectionBadge(false);
+            if (state.pollIntervalId) clearInterval(state.pollIntervalId);
+            if (state.simTickIntervalId) clearInterval(state.simTickIntervalId);
+
+            state.candles = generateSimulatedHistory();
+            analyzeMarketData(state.candles);
+
+            // Live tick simulation every 2.5 seconds for responsive Android testing
+            state.simTickIntervalId = setInterval(() => {
+                if (state.apiKey) return;
+                const last = state.candles[state.candles.length - 1];
+                const tickMove = (Math.random() - 0.49) * 0.65;
+                const newClose = Number((last.close + tickMove).toFixed(2));
+                last.close = newClose;
+                if (newClose > last.high) last.high = newClose;
+                if (newClose < last.low) last.low = newClose;
+                last.volume += Math.round(Math.random() * 25);
+
+                analyzeMarketData(state.candles);
+            }, 2500);
+        }
+
+        function startLivePolling() {
+            if (state.simTickIntervalId) clearInterval(state.simTickIntervalId);
+            if (state.pollIntervalId) clearInterval(state.pollIntervalId);
+
+            fetchTwelveDataCandles();
+            // Poll Twelve Data every 15 seconds (4 calls/min -> safe for free tier 8 calls/min)
+            state.pollIntervalId = setInterval(fetchTwelveDataCandles, 15000);
+        }
+
+        function setConnectionBadge(isLiveApi) {
+            const badge = document.getElementById('dataModeBadge');
+            const dot = document.getElementById('liveIndicatorDot');
+            if (isLiveApi) {
+                badge.textContent = 'LIVE API';
+                badge.className = 'text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+                dot.className = 'w-2 h-2 rounded-full bg-terminal-bull live-dot';
+            } else {
+                badge.textContent = 'SIMULATOR';
+                badge.className = 'text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 live-dot';
+            }
+        }
+
+        // ==========================================
+        // 6. UI & 3-6-9 SIGNAL SCHEDULER UPDATES
+        // ==========================================
+
+        function updateDashboardUI(metrics, bullPoints, bearPoints) {
+            const { price, vwap, poc, vah, val, ema20, ema50, rsi, macdHist, atr } = metrics;
+            const sig = state.currentSignal;
+
+            // Header Price & Change
+            const firstOpen = state.candles[0]?.open || price;
+            const diff = price - firstOpen;
+            const pct = ((diff / firstOpen) * 100).toFixed(2);
+            const livePriceEl = document.getElementById('livePrice');
+            const priceChangeEl = document.getElementById('priceChange');
+
+            livePriceEl.textContent = price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            priceChangeEl.textContent = `${diff >= 0 ? '+' : ''}${diff.toFixed(2)} (${diff >= 0 ? '+' : ''}${pct}%)`;
+            priceChangeEl.className = diff >= 0 ? 'text-terminal-bull' : 'text-terminal-bear';
+
+            // Chart Legend
+            document.getElementById('legendVwap').textContent = vwap.toFixed(2);
+            document.getElementById('legendPoc').textContent = poc.toFixed(2);
+            document.getElementById('legendEma').textContent = ema20.toFixed(2);
+
+            // Active Signal Card
+            const banner = document.getElementById('signalBanner');
+            const dirEl = document.getElementById('signalDirection');
+            dirEl.textContent = sig.direction;
+
+            if (sig.isBuy) {
+                banner.className = 'rounded-xl p-3.5 bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-between mb-3';
+                dirEl.className = 'text-2xl font-bold tracking-tight text-terminal-bull mt-0.5';
+            } else {
+                banner.className = 'rounded-xl p-3.5 bg-rose-500/15 border border-rose-500/40 flex items-center justify-between mb-3';
+                dirEl.className = 'text-2xl font-bold tracking-tight text-terminal-bear mt-0.5';
+            }
+
+            document.getElementById('signalConfidence').textContent = `${sig.confidence}%`;
+            document.getElementById('sigEntry').textContent = sig.entry;
+            document.getElementById('sigSL').textContent = sig.sl;
+            document.getElementById('sigTP').textContent = sig.tp;
+            document.getElementById('signalRationale').textContent = sig.rationale;
+            document.getElementById('signalTimestamp').textContent = `Updated ${sig.timestamp}`;
+
+            // Technical Matrix Cards
+            const vwapDiff = (price - vwap).toFixed(2);
+            const indVwapEl = document.getElementById('indVwapStatus');
+            indVwapEl.textContent = price >= vwap ? `ABOVE (+${vwapDiff})` : `BELOW (${vwapDiff})`;
+            indVwapEl.className = `text-sm font-bold mt-1 ${price >= vwap ? 'text-terminal-bull' : 'text-terminal-bear'}`;
+
+            document.getElementById('indPocStatus').textContent = poc.toFixed(2);
+            document.getElementById('indVaRange').textContent = `VA: ${val.toFixed(0)} - ${vah.toFixed(0)}`;
+
+            const rsiEl = document.getElementById('indRsiValue');
+            const rsiSub = document.getElementById('indRsiStatus');
+            rsiEl.textContent = rsi;
+            if (rsi > 70) {
+                rsiSub.textContent = 'Overbought Zone';
+                rsiSub.className = 'text-[10px] text-amber-400 mt-0.5';
+            } else if (rsi < 30) {
+                rsiSub.textContent = 'Oversold Zone';
+                rsiSub.className = 'text-[10px] text-amber-400 mt-0.5';
+            } else if (rsi >= 50) {
+                rsiSub.textContent = 'Bullish Momentum';
+                rsiSub.className = 'text-[10px] text-terminal-bull mt-0.5';
+            } else {
+                rsiSub.textContent = 'Bearish Momentum';
+                rsiSub.className = 'text-[10px] text-terminal-bear mt-0.5';
+            }
+
+            const macdEl = document.getElementById('indMacdValue');
+            macdEl.textContent = `${macdHist >= 0 ? '+' : ''}${macdHist}`;
+            macdEl.className = `text-sm font-mono font-bold mt-1 ${macdHist >= 0 ? 'text-terminal-bull' : 'text-terminal-bear'}`;
+            document.getElementById('indMacdStatus').textContent = macdHist >= 0 ? 'Bullish Momentum' : 'Bearish Momentum';
+
+            const emaEl = document.getElementById('indEmaStatus');
+            emaEl.textContent = ema20 >= ema50 ? 'BULLISH ALIGN' : 'BEARISH ALIGN';
+            emaEl.className = `text-sm font-bold mt-1 ${ema20 >= ema50 ? 'text-terminal-bull' : 'text-terminal-bear'}`;
+
+            document.getElementById('indAtrValue').textContent = `$${atr.toFixed(2)}`;
+
+            const activeFactors = sig.isBuy ? Math.round(bullPoints) : Math.round(bearPoints);
+            document.getElementById('confluenceScoreText').textContent = `${Math.min(5, activeFactors)}/5 ${sig.isBuy ? 'Bullish' : 'Bearish'} Factors`;
+        }
+
+        /**
+         * Manages the 3-6-9 Daily Trading Windows & Auto-Logging
+         */
+        function updateScheduleTimer() {
+            const now = new Date();
+            const targetHours = state.scheduleMode === 'pm' ? [15, 18, 21] : [3, 6, 9];
+            const labels = state.scheduleMode === 'pm' ? ['15:00', '18:00', '21:00'] : ['03:00', '06:00', '09:00'];
+
+            // Update Slot Headers
+            ['slot-3', 'slot-6', 'slot-9'].forEach((id, idx) => {
+                const el = document.getElementById(id);
+                el.querySelector('span').textContent = labels[idx];
+            });
+
+            // Find Next Upcoming Window
+            let nextTarget = null;
+            for (let h of targetHours) {
+                const candidate = new Date(now);
+                candidate.setHours(h, 0, 0, 0);
+                if (candidate > now) {
+                    nextTarget = candidate;
+                    break;
+                }
+            }
+            if (!nextTarget) {
+                nextTarget = new Date(now);
+                nextTarget.setDate(now.getDate() + 1);
+                nextTarget.setHours(targetHours[0], 0, 0, 0);
+            }
+
+            const diffMs = nextTarget - now;
+            const hrs = String(Math.floor(diffMs / 3600000)).padStart(2, '0');
+            const mins = String(Math.floor((diffMs % 3600000) / 60000)).padStart(2, '0');
+            const secs = String(Math.floor((diffMs % 60000) / 1000)).padStart(2, '0');
+            document.getElementById('nextWindowTimer').textContent = `${hrs}:${mins}:${secs}`;
+
+            // Check if currently within the first minute of a 3, 6, or 9 window to auto-log signal
+            const currentHour = now.getHours();
+            const currentMin = now.getMinutes();
+            const slotIndex = targetHours.indexOf(currentHour);
+
+            if (slotIndex !== -1 && currentMin === 0 && state.currentSignal) {
+                const dateKey = `${now.toDateString()}-${currentHour}`;
+                const alreadyLogged = state.signalLogs.some(l => l.dateKey === dateKey);
+                if (!alreadyLogged) {
+                    recordSignalLog(labels[slotIndex], dateKey);
+                }
+            }
+
+            renderSignalLogs();
+        }
+
+        function recordSignalLog(windowLabel, dateKey = null) {
+            if (!state.currentSignal) return;
+            const sig = state.currentSignal;
+            const entry = {
+                id: Date.now(),
+                dateKey: dateKey || `manual-${Date.now()}`,
+                window: windowLabel,
+                direction: sig.direction,
+                isBuy: sig.isBuy,
+                entry: sig.entry,
+                tp: sig.tp,
+                sl: sig.sl,
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            };
+
+            state.signalLogs.unshift(entry);
+            if (state.signalLogs.length > 12) state.signalLogs.pop();
+            localStorage.setItem('td_xau_logs', JSON.stringify(state.signalLogs));
+            renderSignalLogs();
+        }
+
+        function renderSignalLogs() {
+            const listEl = document.getElementById('signalLogList');
+            const targetLabels = state.scheduleMode === 'pm' ? ['15:00', '18:00', '21:00'] : ['03:00', '06:00', '09:00'];
+
+            // Update the 3 top cards with today's recorded bias if available
+            ['slot-3', 'slot-6', 'slot-9'].forEach((id, idx) => {
+                const label = targetLabels[idx];
+                const match = state.signalLogs.find(l => l.window === label);
+                const statusDot = document.getElementById(`${id}-status`);
+                const biasText = document.getElementById(`${id}-bias`);
+
+                if (match) {
+                    statusDot.className = `w-2 h-2 rounded-full ${match.isBuy ? 'bg-terminal-bull' : 'bg-terminal-bear'}`;
+                    biasText.textContent = `${match.direction} @ ${match.entry}`;
+                    biasText.className = `text-[11px] font-mono font-bold mt-0.5 ${match.isBuy ? 'text-terminal-bull' : 'text-terminal-bear'}`;
+                } else {
+                    statusDot.className = 'w-2 h-2 rounded-full bg-amber-400/60';
+                    biasText.textContent = 'SCHEDULED';
+                    biasText.className = 'text-[11px] font-mono font-bold text-terminal-muted mt-0.5';
+                }
+            });
+
+            if (state.signalLogs.length === 0) {
+                listEl.innerHTML = `<div class="text-xs text-terminal-muted text-center py-3 bg-terminal-bg/40 rounded-xl">No signals logged yet today. Tap "Scan Now" or wait for 3-6-9 window.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = state.signalLogs.map(log => `
+                <div class="flex items-center justify-between bg-terminal-bg px-3 py-2 rounded-xl border border-terminal-border text-xs font-mono">
+                    <div class="flex items-center gap-2">
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 text-[10px]">${log.window}</span>
+                        <span class="font-bold ${log.isBuy ? 'text-terminal-bull' : 'text-terminal-bear'}">${log.direction}</span>
+                    </div>
+                    <div class="text-right text-[11px] text-terminal-text">
+                        <span>@${log.entry}</span>
+                        <span class="text-terminal-muted ml-1.5">TP:${log.tp}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 7. EVENT LISTENERS & ANDROID INTERACTIONS
+        // ==========================================
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotification');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => toast.classList.add('opacity-0'), 2800);
+        }
+
+        // Timeframe Switcher
+        document.querySelectorAll('.tf-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tf-btn').forEach(b => {
+                    b.className = 'tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold text-terminal-muted hover:text-white transition';
+                });
+                btn.className = 'tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-amber-500 text-slate-950 transition';
+                state.timeframe = btn.dataset.tf;
+
+                if (state.apiKey) fetchTwelveDataCandles();
+                else startSimulationMode();
+            });
+        });
+
+        // Toggle VWAP
+        document.getElementById('toggleVwapBtn').addEventListener('click', (e) => {
+            state.showVwap = !state.showVwap;
+            vwapSeries.setData(state.showVwap ? state.vwapData : []);
+            e.target.classList.toggle('opacity-40', !state.showVwap);
+        });
+
+        // Toggle Volume Profile
+        document.getElementById('toggleVpBtn').addEventListener('click', (e) => {
+            state.showVp = !state.showVp;
+            drawVolumeProfile();
+            e.target.classList.toggle('opacity-40', !state.showVp);
+        });
+
+        // Refresh Data
+        document.getElementById('refreshDataBtn').addEventListener('click', () => {
+            if (state.apiKey) fetchTwelveDataCandles();
+            else analyzeMarketData(state.candles);
+            showToast('Market analysis refreshed');
+        });
+
+        // Manual Scan Button (Logs current confluence signal)
+        document.getElementById('forceScanBtn').addEventListener('click', () => {
+            if (state.apiKey) fetchTwelveDataCandles();
+            recordSignalLog('MANUAL');
+            showToast(`Signal Captured: ${state.currentSignal.direction} @ ${state.currentSignal.entry}`);
+        });
+
+        // Copy Signal to Clipboard (iFrame & Android WebView safe)
+        document.getElementById('copySignalBtn').addEventListener('click', () => {
+            if (!state.currentSignal) return;
+            const s = state.currentSignal;
+            const text = `🏆 XAU/USD GOLD SIGNAL\nAction: ${s.direction} (${s.confidence}%)\nEntry: ${s.entry}\nStop Loss: ${s.sl}\nTake Profit: ${s.tp}\nReason: ${s.rationale}`;
+
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('Signal copied to clipboard!');
+        });
+
+        // API Modal Controls
+        const apiModal = document.getElementById('apiModal');
+        document.getElementById('openApiModalBtn').addEventListener('click', () => {
+            document.getElementById('twelveDataKeyInput').value = state.apiKey;
+            document.getElementById('scheduleModeSelect').value = state.scheduleMode;
+            apiModal.classList.remove('hidden');
+        });
+
+        document.getElementById('closeApiModalBtn').addEventListener('click', () => {
+            apiModal.classList.add('hidden');
+        });
+
+        document.getElementById('saveApiBtn').addEventListener('click', () => {
+            const key = document.getElementById('twelveDataKeyInput').value.trim();
+            const sched = document.getElementById('scheduleModeSelect').value;
+            state.apiKey = key;
+            state.scheduleMode = sched;
+            localStorage.setItem('td_xau_apikey', key);
+            localStorage.setItem('td_xau_schedule', sched);
+            apiModal.classList.add('hidden');
+
+            if (key) {
+                showToast('Connecting to Twelve Data XAU/USD...');
+                startLivePolling();
+            } else {
+                startSimulationMode();
+            }
+            updateScheduleTimer();
+        });
+
+        document.getElementById('useDemoBtn').addEventListener('click', () => {
+            state.apiKey = '';
+            localStorage.removeItem('td_xau_apikey');
+            document.getElementById('twelveDataKeyInput').value = '';
+            apiModal.classList.add('hidden');
+            startSimulationMode();
+            showToast('Switched to Live Market Simulator');
+        });
+
+        // ==========================================
+        // 8. BOOTSTRAP APPLICATION
+        // ==========================================
+        window.addEventListener('load', () => {
+            syncVolumeProfileCanvas();
+            if (state.apiKey) {
+                startLivePolling();
+            } else {
+                startSimulationMode();
+            }
+            updateScheduleTimer();
+            setInterval(updateScheduleTimer, 1000);
+        });
+    </script>
+</body>
+</html>
